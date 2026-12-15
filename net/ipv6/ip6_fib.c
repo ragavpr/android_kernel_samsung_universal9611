@@ -19,6 +19,7 @@
 
 #define pr_fmt(fmt) "IPv6: " fmt
 
+#include <linux/vpnhide.h>
 #include <linux/errno.h>
 #include <linux/types.h>
 #include <linux/net.h>
@@ -2264,6 +2265,14 @@ static int ipv6_route_native_seq_show(struct seq_file *seq, void *v)
 		seq_printf(seq, "%pi6", &rt->fib6_nh.nh_gw);
 	else
 		seq_puts(seq, "00000000000000000000000000000000");
+
+
+#ifdef CONFIG_VPNHIDE
+	if (dev && vpnhide_should_hide_dev_hook(dev, VPNHIDE_HOOK_IPV6_ROUTE)) {
+		iter->w.leaf = NULL;
+		return 0;
+	}
+#endif
 
 	dev = rt->fib6_nh.nh_dev;
 	seq_printf(seq, " %08x %08x %08x %08x %8s\n",

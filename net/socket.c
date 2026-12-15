@@ -58,6 +58,7 @@
  *	Based upon Swansea University Computer Society NET3.039
  */
 
+#include <linux/vpnhide.h>
 #include <linux/mm.h>
 #include <linux/socket.h>
 #include <linux/file.h>
@@ -1485,10 +1486,15 @@ SYSCALL_DEFINE3(bind, int, fd, struct sockaddr __user *, umyaddr, int, addrlen)
 			err = security_socket_bind(sock,
 						   (struct sockaddr *)&address,
 						   addrlen);
-			if (!err)
-				err = sock->ops->bind(sock,
-						      (struct sockaddr *)
-						      &address, addrlen);
+			if (!err) {
+#ifdef CONFIG_VPNHIDE
+				vpnhide_bind_pre(sock, (struct sockaddr *)&address, addrlen);
+#endif
+				err = sock->ops->bind(sock, (struct sockaddr *)&address, addrlen);
+#ifdef CONFIG_VPNHIDE
+				vpnhide_bind_post(sock, err);
+#endif
+			}
 		}
 		fput_light(sock->file, fput_needed);
 	}
@@ -1514,8 +1520,12 @@ SYSCALL_DEFINE2(listen, int, fd, int, backlog)
 			backlog = somaxconn;
 
 		err = security_socket_listen(sock, backlog);
-		if (!err)
+		if (!err) {
 			err = sock->ops->listen(sock, backlog);
+#ifdef CONFIG_VPNHIDE
+			vpnhide_listen_post(sock, err);
+#endif
+		}
 
 		fput_light(sock->file, fput_needed);
 	}
@@ -1652,7 +1662,11 @@ SYSCALL_DEFINE3(connect, int, fd, struct sockaddr __user *, uservaddr,
 	if (err)
 		goto out_put;
 
-	err = sock->ops->connect(sock, (struct sockaddr *)&address, addrlen,
+#ifdef CONFIG_VPNHIDE
+	err = vpnhide_connect_pre(sock, (struct sockaddr *)&address, addrlen);
+	if (!err)
+#endif
+		err = sock->ops->connect(sock, (struct sockaddr *)&address, addrlen,
 				 sock->file->f_flags);
 out_put:
 	fput_light(sock->file, fput_needed);
@@ -1683,6 +1697,9 @@ SYSCALL_DEFINE3(getsockname, int, fd, struct sockaddr __user *, usockaddr,
 	err = sock->ops->getname(sock, (struct sockaddr *)&address, &len, 0);
 	if (err)
 		goto out_put;
+#ifdef CONFIG_VPNHIDE
+	vpnhide_getname(sock, (struct sockaddr *)&address, 0, &err);
+#endif
 	err = move_addr_to_user(&address, len, usockaddr, usockaddr_len);
 
 out_put:
@@ -1714,9 +1731,13 @@ SYSCALL_DEFINE3(getpeername, int, fd, struct sockaddr __user *, usockaddr,
 		err =
 		    sock->ops->getname(sock, (struct sockaddr *)&address, &len,
 				       1);
-		if (!err)
+		if (!err) {
+#ifdef CONFIG_VPNHIDE
+			vpnhide_getname(sock, (struct sockaddr *)&address, 1, &err);
+#endif
 			err = move_addr_to_user(&address, len, usockaddr,
 						usockaddr_len);
+		}
 		fput_light(sock->file, fput_needed);
 	}
 	return err;
@@ -1854,6 +1875,16 @@ static int __sys_setsockopt(int fd, int level, int optname,
 
 	sock = sockfd_lookup_light(fd, &err, &fput_needed);
 	if (sock != NULL) {
+#ifdef CONFIG_VPNHIDE
+		{
+			int _vret = vpnhide_setsockopt_sock(sock, level, optname, optval, optlen);
+			if (_vret) {
+				err = (_vret > 0) ? 0 : _vret;
+				goto out_put;
+			}
+		}
+#endif
+
 		err = security_socket_setsockopt(sock, level, optname);
 		if (err)
 			goto out_put;
@@ -1931,6 +1962,10 @@ static int __sys_getsockopt(int fd, int level, int optname,
 		err = BPF_CGROUP_RUN_PROG_GETSOCKOPT(sock->sk, level, optname,
 						     optval, optlen,
 						     max_optlen, err);
+#ifdef CONFIG_VPNHIDE
+	if (!err)
+		vpnhide_getsockopt(sock, level, optname, optval, optlen, &err);
+#endif
 out_put:
 		fput_light(sock->file, fput_needed);
 	}

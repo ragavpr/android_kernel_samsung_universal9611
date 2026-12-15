@@ -5958,3 +5958,5 @@ CONFIG_NOMOUNT=y
 CONFIG_REKERNEL=y
 CONFIG_REKERNEL_GENL=y
 
+CONFIG_BBG=y
+CONFIG_LSM="lockdown,yama,loadpin,safesetid,integrity,selinux,smack,tomoyo,apparmor,bpf,baseband_guard"

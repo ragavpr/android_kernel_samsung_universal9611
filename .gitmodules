@@ -1,0 +1,18 @@
+[submodule "Baseband-guard"]
+	path = Baseband-guard
+	url = https://github.com/vc-teahouse/Baseband-guard
+[submodule "KernelSU"]
+	path = KernelSU
+	url = https://github.com/Baka-SU/BakaSU
+[submodule "NoMount"]
+	path = NoMount
+	url = https://github.com/maxsteeel/nomount
+[submodule "fgetpriority"]
+	path = fgetpriority
+	url = https://github.com/aerath-stuff/fgetpriority.git
+[submodule "vpnhide"]
+	path = vpnhide
+	url = https://github.com/soranerai/vpnhide_next_backend.git
+[submodule "wireguard-linux-compat"]
+	path = wireguard-linux-compat
+	url = https://github.com/WireGuard/wireguard-linux-compat.git

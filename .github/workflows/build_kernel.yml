@@ -1,7 +1,6 @@
 name: Build kernel
 
 on:
-  workflow_call:
   workflow_dispatch:
 
 jobs:
@@ -11,7 +10,7 @@ jobs:
       CLANG_URL: https://github.com/XSans0/WeebX-Clang/releases/download/WeebX-Clang-19.1.5-release/WeebX-Clang-19.1.5.tar.gz
     strategy:
       matrix:
-        target: [a51, f41, m31, m31s, m21, gta4xl, gta4xlwifi]
+        target: [m21]
 
     name: "Build for ${{matrix.target}}"
     steps:
@@ -34,7 +33,8 @@ jobs:
           python3 build_kernel.py --target=${{ matrix.target }}
       
       - name: Set build date
-        run: echo "::set-output name=date::$(date +'%Y-%m-%d')"
+        id: date
+        run: echo "date=$(date +'%Y-%m-%d')" >> "$GITHUB_OUTPUT"
 
       - name: Upload build artifact
         uses: actions/upload-artifact@main

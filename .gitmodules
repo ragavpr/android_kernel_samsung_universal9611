@@ -1,6 +1,6 @@
 [submodule "KernelSU"]
 	path = KernelSU
-	url = https://github.com/backslashxx/KernelSU
+	url = https://github.com/Najip/xxKSU
 	branch = master
 
 [submodule "NoMount"]

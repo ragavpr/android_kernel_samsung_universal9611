@@ -18,7 +18,7 @@ def run_command(command):
                              cwd=None)
         return run.stdout, run.stderr
     except subprocess.CalledProcessError as e:
-        raise CommandError(f"Command failed: {e.cmd}\nError: {e.stderr}") from e
+        raise CommandError(f"Command failed: {e.cmd}\nStdout: {e.stdout}\nError: {e.stderr}") from e
 
 def file_exists(filepath):
     if not os.path.exists(filepath):
